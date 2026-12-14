@@ -1,0 +1,477 @@
+/* =====================================================================
+ * FDAY · 样式表
+ * ---------------------------------------------------------------------
+ * 配色思路：黑白灰 + 一个低饱和强调色（墨绿），大量留白，杂志感。
+ * 气质参考 App「ONE·一个」：大图 + 衬线大号日期 + 章节编号 + 轻阴影。
+ * 想换主题色，只需改下面 :root 里的变量，不用动其他地方。
+ * ===================================================================== */
+
+:root {
+  /* 颜色 */
+  --bg:       #F6F5F2;   /* 页面背景：暖白 */
+  --card:     #FFFFFF;   /* 卡片背景 */
+  --card-2:   #FAF9F7;   /* 次级卡片（背景知识、例子）背景 */
+  --text:     #1D1C1A;   /* 主文字：近黑 */
+  --text-2:   #6E6C67;   /* 次级文字 */
+  --text-3:   #9B9994;   /* 注释文字 */
+  --line:     #E6E4DF;   /* 分隔线 */
+  --accent:   #4A6A61;   /* 强调色：低饱和墨绿 */
+  --accent-2: #375048;   /* 强调色加深（链接悬停时用） */
+  --cover-bg: #475A52;   /* 封面图片缺失时的底色 */
+
+  /* 字体 */
+  --serif: Georgia, "Times New Roman", "Songti SC", "STSong", serif;   /* 标题、日期、速览：衬线 */
+  --sans:  -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+           "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;      /* 正文：无衬线 */
+
+  /* 字号层级：标题 > 正文 > 注释，三级有明显区分 */
+  --fs-title: 17px;   /* 卡片标题 */
+  --fs-body:  15px;   /* 正文 */
+  --fs-note:  12px;   /* 注释 */
+
+  /* 轻阴影 */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 3px 10px rgba(0, 0, 0, 0.03);
+}
+
+/* ===== 7 套低饱和主题色（按「一年第 N 天 % 7」确定性轮换） =====
+ * app.js 会算出今天是一年的第几天、取模 7，再设置 html[data-theme="0".."6"]。
+ * 只切换 --accent / --accent-2 / --cover-bg（强调色 + 封面缺图底色），
+ * 页面背景、卡片、文字保持中性，保证和任意壁纸摆在一起都不冲突。
+ * 索引：0 灰绿(默认) · 1 雾蓝 · 2 暖沙 · 3 陶土 · 4 灰紫 · 5 青灰 · 6 灰粉 */
+html[data-theme="0"] { --accent: #4A6A61; --accent-2: #375048; --cover-bg: #475A52; }
+html[data-theme="1"] { --accent: #5B7384; --accent-2: #465A68; --cover-bg: #54626B; }
+html[data-theme="2"] { --accent: #A08A6A; --accent-2: #7F6D53; --cover-bg: #8A7660; }
+html[data-theme="3"] { --accent: #A6715B; --accent-2: #855847; --cover-bg: #8F6553; }
+html[data-theme="4"] { --accent: #7D7690; --accent-2: #625C74; --cover-bg: #6B6478; }
+html[data-theme="5"] { --accent: #5F7A7A; --accent-2: #4A6161; --cover-bg: #556A69; }
+html[data-theme="6"] { --accent: #A3818A; --accent-2: #83656E; --cover-bg: #8C7179; }
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-body);
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 布局容器：手机优先，电脑上居中收窄 ---------- */
+.container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ---------- 顶部导航 ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(246, 245, 242, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+.brand {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text);
+}
+.fav-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-note);
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.fav-entry:hover { border-color: var(--accent); color: var(--accent); }
+.fav-entry .star { display: inline-flex; }
+.fav-entry .star path { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.fav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* ---------- 今日封面 ---------- */
+.cover-wrap { max-width: 680px; margin: 0 auto; }
+.cover {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--cover-bg);   /* 图片缺失/加载失败时的底色，保证日期始终可见 */
+}
+/* 底部渐变遮罩：让日期 / FDAY / 出处小字在任意亮暗壁纸上都读得清 */
+.cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.50) 0%, rgba(0, 0, 0, 0.16) 36%, rgba(0, 0, 0, 0) 62%);
+  pointer-events: none;
+}
+.cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cover-date {
+  position: absolute;
+  left: 24px;
+  bottom: 20px;
+  z-index: 2;
+  color: #fff;
+  font-family: var(--serif);
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.5);
+}
+.cover-brand {
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.34em;
+  opacity: 0.85;
+  margin-bottom: 6px;
+}
+.cover-date-big {
+  font-size: 46px;               /* 比正文（15px）大 3 倍以上，是页面最醒目的元素之一 */
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+.cover-date-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  opacity: 0.85;
+}
+.cover-caption {
+  position: absolute;
+  right: 20px;
+  bottom: 24px;
+  z-index: 2;
+  max-width: 55%;
+  text-align: right;
+  font-family: var(--sans);
+  font-size: 11px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- 区块标题：编号 + 标题 + 细分隔线 ---------- */
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.sec-num {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+.sec-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--text);
+}
+.section { margin-top: 40px; }
+
+/* ---------- 今日速览 ---------- */
+.brief { margin-top: 26px; }
+.brief-text {
+  margin: 16px 0 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.9;
+  color: var(--text);
+}
+
+/* ---------- 卡片通用：轻阴影 + 圆角 ---------- */
+.card {
+  position: relative;           /* 让右上角收藏按钮以卡片为基准定位 */
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-top: 14px;
+  padding: 0;                    /* 内边距由内部元素各自控制（图片要贴边） */
+  overflow: hidden;              /* 让图片贴住圆角 */
+  box-shadow: var(--shadow);
+}
+
+/* ---------- 收藏按钮（星形）：平时描边、收藏后实心 ---------- */
+.fav-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.04);   /* 平时低调 */
+  color: var(--text-2);
+}
+.fav-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.fav-btn:hover { color: var(--accent); }
+.fav-btn.active { color: var(--accent); }
+.fav-btn.active svg { fill: currentColor; }   /* 收藏后：实心 */
+
+/* 热点卡片：按钮压在图片上，给个半透明白底保证可见 */
+.hot-card > .fav-btn {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  color: var(--text);
+}
+
+/* ---------- 热点卡片 ---------- */
+.hot-img img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  background: var(--card-2);     /* 图片加载中的占位底色 */
+}
+.hot-body { padding: 18px 20px 20px; }
+.hot-title {
+  margin: 0 36px 8px 0;          /* 右侧留出收藏按钮的位置 */
+  font-size: var(--fs-title);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+}
+.hot-meta {
+  font-size: var(--fs-note);
+  color: var(--text-3);
+  margin-bottom: 12px;
+}
+.hot-meta a { color: var(--accent); text-decoration: none; }
+.hot-meta a:hover { color: var(--accent-2); text-decoration: underline; }
+
+/* “为什么值得关注”区块 */
+.why-block { margin-bottom: 14px; }
+.why-label {
+  display: block;
+  font-size: var(--fs-note);
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+.hot-why {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.8;
+  color: var(--text-2);
+}
+.hot-why strong {               /* 关键句：加粗 + 强调色 */
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* 背景知识小卡片 */
+.bg-card {
+  background: var(--card-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.bg-label {
+  display: inline-block;
+  font-size: var(--fs-note);
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+.bg-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--text-2);
+}
+
+/* ---------- 建议卡片（商机与学习） ---------- */
+.sug-card { padding: 20px; }
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 2px 10px;
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+}
+.sug-title {
+  margin: 0 36px 6px 0;
+  font-size: var(--fs-title);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.sug-desc { margin: 0 0 12px; color: var(--text-2); }
+.sug-keywords {
+  font-size: var(--fs-note);
+  color: var(--text-3);
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+}
+.sug-keywords em { font-style: normal; color: var(--accent); }
+
+/* ---------- 今日一词 ---------- */
+.word-term {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 700;
+  margin: 16px 0 10px;
+  color: var(--text);
+}
+.word-explain { margin: 0 0 14px; color: var(--text-2); }
+.word-example {
+  background: var(--card-2);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.example-label {
+  display: block;
+  font-size: var(--fs-note);
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.word-example p { margin: 0; color: var(--text-2); font-size: 14px; }
+
+/* ---------- 每日一问 ---------- */
+.question-text {
+  font-size: var(--fs-body);
+  line-height: 1.9;
+  color: var(--text);
+  margin: 16px 0 0;
+}
+
+/* ---------- 往期日期切换（暂时是样子） ---------- */
+.archive { margin-top: 40px; padding-bottom: 48px; }
+.date-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pill {
+  font-size: var(--fs-note);
+  color: var(--text-3);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: not-allowed;
+}
+.note { font-size: var(--fs-note); color: var(--text-3); margin-top: 12px; }
+
+/* ---------- 收藏面板（覆盖层） ---------- */
+.fav-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-y: auto;
+  padding: 20px;
+}
+.fav-overlay[hidden] { display: none; }
+.fav-panel {
+  background: var(--bg);
+  width: 100%;
+  max-width: 560px;
+  border-radius: 16px;
+  padding: 24px 20px 44px;
+  margin-top: 8vh;
+}
+.fav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.fav-head h2 { margin: 0; font-family: var(--serif); font-size: 20px; }
+.fav-close {
+  font-size: var(--fs-note);
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.fav-close:hover { border-color: var(--accent); color: var(--accent); }
+.fav-hint { font-size: var(--fs-note); color: var(--text-3); margin: 0 0 10px; }
+.fav-group-date {
+  font-size: var(--fs-note);
+  color: var(--text-3);
+  margin: 20px 0 4px;
+  letter-spacing: 0.06em;
+}
+.fav-empty { color: var(--text-3); text-align: center; padding: 40px 0; }
+
+/* 收藏列表里的单条 */
+.fav-item { padding: 20px; }
+.fav-kind {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-bottom: 8px;
+}
+.fav-item-title { margin: 0 36px 6px 0; font-size: 15px; font-weight: 600; line-height: 1.5; }
+.fav-item-meta { font-size: var(--fs-note); color: var(--text-3); margin-bottom: 8px; }
+.fav-item-text { margin: 0 0 6px; font-size: 14px; color: var(--text-2); }
+.fav-item-text.muted { color: var(--text-3); }
+
+/* ---------- 加载提示 ---------- */
+.loading { text-align: center; color: var(--text-3); padding: 60px 0; }
+
+/* ---------- 桌面端微调 ---------- */
+@media (min-width: 720px) {
+  :root { --fs-title: 18px; }
+  .brief-text { font-size: 21px; }
+  .cover { aspect-ratio: 16 / 9; }
+  .cover-date-big { font-size: 54px; }
+}

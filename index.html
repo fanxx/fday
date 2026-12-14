@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 让手机端按设备宽度正确缩放 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>FDAY</title>
+
+  <!-- ===== PWA：声明应用、图标、主题色 ===== -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#F6F5F2">
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+
+  <!-- ===== iOS：添加到主屏幕后以独立 App 全屏打开 ===== -->
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FDAY">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== 顶部导航（固定在顶部） ===== -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">FDAY</div>
+      <button class="fav-entry" id="favEntry" type="button">
+        <svg class="star" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M12 2.5l2.94 5.95 6.56.96-4.75 4.63 1.12 6.53L12 17.55l-5.87 3.02 1.12-6.53L2.5 9.41l6.56-.96L12 2.5z"/>
+        </svg>
+        <span>我的收藏</span>
+        <span class="fav-count" id="favCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== 今日封面：大图 + 压在图片下方的大号日期，由 app.js 渲染 ===== -->
+  <div id="cover"></div>
+
+  <!-- ===== 页面主体：速览、热点等，由 app.js 按 data.json 渲染 ===== -->
+  <main class="container" id="app">
+    <p class="loading" id="loading">正在加载今日内容…</p>
+  </main>
+
+  <!-- ===== 收藏面板（覆盖层，默认隐藏） ===== -->
+  <div class="fav-overlay" id="favOverlay" hidden>
+    <div class="fav-panel">
+      <div class="fav-head">
+        <h2>我的收藏</h2>
+        <button class="fav-close" id="favClose" type="button">关闭</button>
+      </div>
+      <p class="fav-hint">点击每条右上角的星标可取消收藏。</p>
+      <div class="fav-list" id="favList"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

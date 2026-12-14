@@ -1,0 +1,16 @@
+# ---- 依赖 ----
+node_modules/
+
+# ---- 临时文件 / 截图 / 日志 ----
+*.log
+*.tmp
+screenshots/
+.DS_Store
+Thumbs.db
+
+# ---- 中间数据（仓库只放页面需要的最终产物） ----
+data/raw-*.json
+data/archive/
+
+# ---- 废弃的占位图（真实数据上线后不再需要，cover.svg 兜底保留） ----
+assets/images/h*.svg
