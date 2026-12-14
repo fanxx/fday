@@ -80,51 +80,61 @@ python -m http.server 8000
 
 ## 日常更新流程
 
-每天更新一期的标准五步（**顺序不能乱，第 3 步必须在覆盖 `data.json` 之前**）：
+每天更新一期的标准六步（**顺序不能乱，第 3 步必须在覆盖 `data.json` 之前**）：
 
 1. **抓热榜**：`node scripts/fetch-hotlists.js`（或指定日期 `node scripts/fetch-hotlists.js 2026-12-13`），产出 `data/raw-<日期>.json`。
 2. **抓封面**：`node scripts/fetch-cover.js` —— 抓当天必应壁纸到 `assets/images/cover-<日期>.jpg`，写 `cover-meta.json`（标题/版权）；接口挂了自动沿用前一天封面。
 3. **归档 + 清理**：`node scripts/archive-and-clean.js` —— 把当前 `data.json` 归档到 `data/archive/<月>/`，删除超 30 天热点配图、超 7 天封面图。
 4. **加工改写**：按「项目约定」从 raw 数据筛 8–10 条，改写 `data.json`（标题 / why / background / 速览 / 商机 / 一词 / 一问），link 用真实链接。
 5. **配图**：`node scripts/fetch-images.js` —— 抓配图到 `assets/images/<日期>/`，抓不到自动降级为无图。
+6. **推送上线**：`git add -A && git commit -m "update <日期>" && git push` —— 推到 main，GitHub Pages 自动更新线上（约 1 分钟生效）。
 
 > **归档与清理规则（已固化）**：文字数据（`data.json`）永久按月归档、永不删除；热点配图只保留 30 天；封面图每天一张、只保留最近 7 天（`cover-meta.json` 是单一「当前」记录，不累积）。均由 `archive-and-clean.js` 自动清理。
 
-## 部署进度（GitHub Pages · 进行中）
+## 部署（GitHub Pages）
 
-> 目标：部署到 GitHub Pages，让手机端 PWA「添加到主屏幕」完整生效；以后每天更新最后加一步 `git push`。
+> 线上地址：**https://fanxx.github.io/fday/**
+> 仓库：https://github.com/fanxx/fday （公开，`main` 分支）
 
-### 网络诊断结论（2026-12-14）
+纯静态站点，由 GitHub Pages 托管 `main` 分支根目录（legacy build）。每次 push 到 `main`，线上自动更新（约 1 分钟生效）。
 
-| 检查项 | 结果 |
-|---|---|
-| 直连 github.com（绕代理） | ✅ HTTP 200 |
-| 全新无头浏览器访问 | ✅ 抓回 569KB 真实页面 |
-| 系统代理 | 无（ProxyEnable=0） |
-| DNS 解析 | 不稳定，返回 IP 会变（疑似污染/缓存） |
+### 一次性初始化（已完成，2026-12-14）
 
-**根因**：机器本身能直连 GitHub，问题是浏览器缓存了被污染的 DNS（无痕模式也走系统 DNS 缓存，所以无痕同样打不开）。已执行 `ipconfig /flushdns`，浏览器已恢复访问 GitHub。
+```bash
+# 1. 配置 git 身份（用 GitHub noreply 邮箱，提交会关联到账号、不暴露真实邮箱）
+git config --global user.name "fanxx"
+git config --global user.email "368883051+fanxx@users.noreply.github.com"
 
-> 关于 hosts：机器已能直连，改 hosts 非必需。若以后想求稳，需用「验证过的 IP 清单」——原清单中 `raw.githubusercontent.com` 和 `github.global.ssl.fastly.net` 两个 IP 已失效，直接写入会指向死 IP。
+# 2. 登录 GitHub CLI，并让 git 复用其登录凭据
+gh auth login --web
+gh auth setup-git
 
-### 已完成
+# 3. 首次提交 + 建仓 + 推送
+git add -A && git commit -m "Initial commit"
+gh repo create fday --public --source . --remote origin --push
 
-- [x] `gh`（GitHub CLI）2.106.1 已通过 winget 安装
-- [x] FDAY 目录 git 仓库已初始化，分支为 `main`
-- [x] `.gitignore` 已写好，排除 node_modules、截图、临时文件、`data/raw-*.json`、`data/archive/`、废弃占位图 `h*.svg`
-- [x] 27 个文件已暂存（`git add -A` 完成，尚未提交）
-- [x] DNS 已刷新，浏览器已恢复访问 GitHub
+# 4. 开启 Pages（main 分支根目录）
+gh api repos/fanxx/fday/pages --method POST -f "source[branch]=main" -f "source[path]=/"
+```
 
-### 待办（等注册好 GitHub 后继续）
+### 国内访问 GitHub 的网络坑（备忘）
 
-1. 配置 git 身份（user.name / user.email）
-2. 首次提交（commit）
-3. 用 gh 创建公开仓库 `fday`
-4. 推送（push）
-5. 开启 GitHub Pages（main 分支根目录）
-6. 线上验证（无头浏览器实测页面 / 封面 / 配图 / data.json fetch；留意 sw.js 缓存残留旧版）
-7. 手机实测（打开网址 + 添加到主屏幕）
-8. README 补「部署方式 + 推送流程」章节（含日常更新最后加 `git push` 一步）
+机器所在网络对 GitHub 有 **DNS 污染/抖动**：`github.com` 和 `*.github.io` 每次解析返回的 IP 会变，部分 IP 被墙，表现就是浏览器、`git push` 时好时坏。已验证可用的 IP：
+
+| 域名 | 可用 IP | 不可用示例 |
+|---|---|---|
+| github.com | `140.82.112.4`（140.82.112.x 段） | `20.247.166.64` |
+| *.github.io | `185.199.108.153` | `185.199.109.153` / `185.199.111.153` |
+
+处理办法（任选其一）：
+
+1. **重试**：`git push` 失败就再试一两次，DNS 可能换到可用 IP。
+2. **固定 hosts（需管理员）**：把上面可用 IP 写进 `C:\Windows\System32\drivers\etc\hosts`，形如 `140.82.112.4 github.com`。
+3. **本地转发代理**：用 `.workbuddy/gh-pin-proxy.py` 起一个把 github.com / github.io 固定到可用 IP 的 CONNECT 代理（`python gh-pin-proxy.py 8787`），再 `HTTPS_PROXY=http://127.0.0.1:8787 git push`。
+
+### 待办
+
+- [ ] 手机实测：打开 https://fanxx.github.io/fday/ + 添加到主屏幕
 
 ## 待办事项
 
@@ -133,7 +143,7 @@ python -m http.server 8000
 - [x] **主题色每日轮换**：7 套低饱和配色，按「一年第 N 天 % 7」确定性切换。
 - [x] **运行图片抓取脚本**：`scripts/fetch-images.js` 已跑通（接口图 / og:image → 本地按日期保存 → 文件头嗅探格式 → 抓不到降级无图）。
 - [x] **数据与图片存储管理**：`scripts/archive-and-clean.js` 已固化（文字按月永久归档 + 配图超 30 天自动清理 + 封面超 7 天自动清理）。
-- [ ] **部署到 HTTPS 地址**：让手机端 PWA「添加到主屏幕」完整生效（Chrome 要求 HTTPS）。
+- [x] **部署到 HTTPS 地址**：已部署到 GitHub Pages（https://fanxx.github.io/fday/），PWA「添加到主屏幕」可完整生效。
 - [ ] **往期日期切换**：目前只是样式占位，尚未实现切换逻辑。
 - [ ] **压缩依赖（可选）**：`npm i sharp` 后可对配图、封面做压缩，减小体积（未装时原样保存）。
 
