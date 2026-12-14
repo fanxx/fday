@@ -39,6 +39,7 @@
 | `scripts/fetch-cover.js` | 抓必应每日壁纸 → `assets/images/cover-<日期>.jpg` + 写 `cover-meta.json` |
 | `scripts/fetch-images.js` | 抓热点配图到 `assets/images/<日期>/`，文件头嗅探格式、可选 sharp 压缩 |
 | `scripts/archive-and-clean.js` | 归档旧 `data.json` + 清理超过 30 天的日期图片文件夹 |
+| `scripts/gh-pin-proxy.py` | 本地固定 IP 转发代理（把 github.com / github.io 锁到可用 IP，绕过 DNS 抖动；push 失败时用） |
 
 ## 文件夹结构
 
@@ -78,16 +79,83 @@ python -m http.server 8000
 
 然后浏览器打开 `http://localhost:8000`。
 
-## 日常更新流程
+## 日常更新流程（完整版：从「更新今天」到「手机上看到」）
 
-每天更新一期的标准六步（**顺序不能乱，第 3 步必须在覆盖 `data.json` 之前**）：
+> 这是每天更新的**完整操作链**，任何新对话照此执行即可。除最后 push 外，所有命令都在 `FDAY/` 目录下跑。
 
-1. **抓热榜**：`node scripts/fetch-hotlists.js`（或指定日期 `node scripts/fetch-hotlists.js 2026-12-13`），产出 `data/raw-<日期>.json`。
-2. **抓封面**：`node scripts/fetch-cover.js` —— 抓当天必应壁纸到 `assets/images/cover-<日期>.jpg`，写 `cover-meta.json`（标题/版权）；接口挂了自动沿用前一天封面。
-3. **归档 + 清理**：`node scripts/archive-and-clean.js` —— 把当前 `data.json` 归档到 `data/archive/<月>/`，删除超 30 天热点配图、超 7 天封面图。
-4. **加工改写**：按「项目约定」从 raw 数据筛 8–10 条，改写 `data.json`（标题 / why / background / 速览 / 商机 / 一词 / 一问），link 用真实链接。
-5. **配图**：`node scripts/fetch-images.js` —— 抓配图到 `assets/images/<日期>/`，抓不到自动降级为无图。
-6. **推送上线**：`git add -A && git commit -m "update <日期>" && git push` —— 推到 main，GitHub Pages 自动更新线上（约 1 分钟生效）。
+### 第 0 步 · 网络准备（关键，先看这个）
+
+本机访问 GitHub 有 **DNS 抖动**（github.com / *.github.io 部分 IP 被墙），会导致 `git push` 时好时坏。但**只有最后一步 `git push` 需要连 GitHub**；前面抓热榜/封面/配图访问的都是国内站（微博/知乎/B站/36氪/少数派/抖音/必应），**不需要代理**。
+
+push 时的策略：
+
+1. **先直接 push**，能成功就不用管代理。
+2. **push 失败再起本地固定 IP 代理**（把 GitHub 锁到可用 IP）：
+   ```bash
+   python scripts/gh-pin-proxy.py 8787        # 后台起代理
+   export HTTPS_PROXY=http://127.0.0.1:8787 HTTP_PROXY=http://127.0.0.1:8787
+   git push                                    # 再试一次
+   ```
+   代理只固定 `github.com → 140.82.112.4`、`*.github.io → 185.199.108.153`，其余域名正常直连。
+
+### 第 1 步 · 抓热榜
+
+```bash
+node scripts/fetch-hotlists.js
+# 或指定日期：node scripts/fetch-hotlists.js 2026-12-14
+```
+产出 `data/raw-<日期>.json`（6 平台各前 20 条）。
+
+### 第 2 步 · 抓封面
+
+```bash
+node scripts/fetch-cover.js
+```
+抓当天必应壁纸到 `assets/images/cover-<日期>.jpg`，写 `cover-meta.json`（标题/版权）；失败自动沿用前一天。
+
+### 第 3 步 · 归档 + 清理（必须在覆盖 data.json 之前跑）
+
+```bash
+node scripts/archive-and-clean.js
+```
+把当前 `data.json` 归档到 `data/archive/<月>/`，清理超 30 天配图、超 7 天封面图。
+
+### 第 4 步 · 加工改写 data.json
+
+按「项目约定」从 raw 筛 8–10 条（覆盖 ≥4 领域），改写 `data.json`：
+
+- `date` / `dateLabel` 改成当天（如 `2026-12-14` / `2026年12月14日 · 星期一`）；
+- brief / hot / suggestions / word / question 全换成新内容，link 用真实链接；
+- **image 字段**：36氪/B站 这类接口自带图的，填接口返回的图片 URL（`fetch-images` 会直接下载）；知乎/微博/抖音这类留 `""`（抓不到自动无图）。
+
+### 第 5 步 · 配图
+
+```bash
+node scripts/fetch-images.js
+```
+把远程图下载到 `assets/images/<日期>/`，回写 `data.json` 的 image 为本地路径；抓不到自动降级无图。
+
+### 第 6 步 · 本地预览确认（推荐）
+
+```bash
+python -m http.server 8000   # 浏览器打开 http://localhost:8000
+```
+确认封面大日期、内容、封面图都对齐当天。
+
+### 第 7 步 · 推送上线
+
+```bash
+git add -A && git commit -m "update <日期>" && git push
+```
+push 失败 → 回到第 0 步起代理重试。推到 main 后 GitHub Pages 自动重建（约 1 分钟）。
+
+### 第 8 步 · 手机上确认新内容
+
+打开 **https://fanxx.github.io/fday/**：
+
+- 已添加主屏幕的：点图标打开后**下拉刷新**（Service Worker 是网络优先，刷新即拉最新）。
+- 若没变化：SW 可能缓存了旧版，再刷一次，或退出 App 重开。
+- 若打不开（github.io 被墙）：换手机流量再试，或上自定义域名（见下方网络坑）。
 
 > **归档与清理规则（已固化）**：文字数据（`data.json`）永久按月归档、永不删除；热点配图只保留 30 天；封面图每天一张、只保留最近 7 天（`cover-meta.json` 是单一「当前」记录，不累积）。均由 `archive-and-clean.js` 自动清理。
 
@@ -130,11 +198,11 @@ gh api repos/fanxx/fday/pages --method POST -f "source[branch]=main" -f "source[
 
 1. **重试**：`git push` 失败就再试一两次，DNS 可能换到可用 IP。
 2. **固定 hosts（需管理员）**：把上面可用 IP 写进 `C:\Windows\System32\drivers\etc\hosts`，形如 `140.82.112.4 github.com`。
-3. **本地转发代理**：用 `.workbuddy/gh-pin-proxy.py` 起一个把 github.com / github.io 固定到可用 IP 的 CONNECT 代理（`python gh-pin-proxy.py 8787`），再 `HTTPS_PROXY=http://127.0.0.1:8787 git push`。
+3. **本地转发代理**：用 `scripts/gh-pin-proxy.py` 起一个把 github.com / github.io 固定到可用 IP 的 CONNECT 代理（`python scripts/gh-pin-proxy.py 8787`），再 `HTTPS_PROXY=http://127.0.0.1:8787 git push`。
 
 ### 待办
 
-- [ ] 手机实测：打开 https://fanxx.github.io/fday/ + 添加到主屏幕
+- [x] 手机实测（2026-12-14）：页面打开、收藏、刷新均正常，已添加到主屏幕
 
 ## 待办事项
 
