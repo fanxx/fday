@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- 方案 3 · 抽象日出：渐变天空 + 地平线 + 半圆暖阳（象征每日刷新） -->
+  <defs>
+    <clipPath id="c3"><rect width="1024" height="1024" rx="180"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5F7A7A"/>
+      <stop offset="0.55" stop-color="#4A6A61"/>
+      <stop offset="1" stop-color="#2F413B"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EBD3AA"/>
+      <stop offset="1" stop-color="#C9A87C"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#c3)">
+    <rect width="1024" height="1024" fill="url(#sky)"/>
+    <!-- 放射光芒 -->
+    <g stroke="#F6F5F2" stroke-width="14" stroke-linecap="round" opacity="0.35">
+      <line x1="512" y1="520" x2="512" y2="150"/>
+      <line x1="512" y1="520" x2="252" y2="260"/>
+      <line x1="512" y1="520" x2="772" y2="260"/>
+    </g>
+    <!-- 半圆太阳 -->
+    <path d="M 212 620 A 300 300 0 0 1 812 620 Z" fill="url(#sun)"/>
+    <!-- 地平线 -->
+    <rect x="0" y="620" width="1024" height="404" fill="#26362F"/>
+    <!-- 地平线上一点主题色反光 -->
+    <rect x="0" y="620" width="1024" height="14" fill="#4A6A61"/>
+  </g>
+</svg>

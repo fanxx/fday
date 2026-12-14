@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- 方案 5 · 几何字母 F+D：白色 F（矩形拼）+ 主题绿 D（竖+半圆） -->
+  <defs>
+    <clipPath id="c5"><rect width="1024" height="1024" rx="180"/></clipPath>
+  </defs>
+  <g clip-path="url(#c5)">
+    <rect width="1024" height="1024" fill="#2F413B"/>
+    <!-- F：竖条 + 上横 + 中横（白色） -->
+    <rect x="240" y="304" width="88" height="416" fill="#F6F5F2"/>
+    <rect x="240" y="304" width="232" height="88" fill="#F6F5F2"/>
+    <rect x="240" y="468" width="190" height="88" fill="#F6F5F2"/>
+    <!-- D：竖 + 右侧半圆（主题绿） -->
+    <path d="M 556 304 L 700 304 A 208 208 0 0 1 700 720 L 556 720 Z" fill="#7BA08F"/>
+    <!-- 底部点缀 -->
+    <circle cx="512" cy="812" r="16" fill="#7BA08F"/>
+  </g>
+</svg>

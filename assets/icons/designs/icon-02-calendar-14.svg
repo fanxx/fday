@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- 方案 2 · 极简日历格：暖白底 + 顶部装订条 + 大号日期 14（呼应每日更新） -->
+  <defs>
+    <clipPath id="c2"><rect width="1024" height="1024" rx="180"/></clipPath>
+  </defs>
+  <g clip-path="url(#c2)">
+    <rect width="1024" height="1024" fill="#F6F5F2"/>
+    <!-- 顶部装订条（主题色，被圆角裁切） -->
+    <rect x="0" y="0" width="1024" height="216" fill="#2F413B"/>
+    <!-- 两个装订环 -->
+    <circle cx="292" cy="120" r="34" fill="none" stroke="#7BA08F" stroke-width="18"/>
+    <circle cx="732" cy="120" r="34" fill="none" stroke="#7BA08F" stroke-width="18"/>
+    <!-- 大号日期 -->
+    <text x="512" y="588" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="440" fill="#2F413B" text-anchor="middle" dominant-baseline="central">14</text>
+    <!-- 底部点缀 -->
+    <circle cx="512" cy="820" r="16" fill="#4A6A61"/>
+  </g>
+</svg>

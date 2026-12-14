@@ -6,7 +6,7 @@
  *       这样你改了 data.json 之后刷新，看到的一定是最新内容。
  * ===================================================================== */
 
-const CACHE = 'fday-cache-v1';
+const CACHE = 'fday-cache-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

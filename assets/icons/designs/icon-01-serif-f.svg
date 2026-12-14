@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- 方案 1 · 衬线字母 F：深墨绿底 + 白色衬线 F + 主题色亮点 -->
+  <defs>
+    <clipPath id="c1"><rect width="1024" height="1024" rx="180"/></clipPath>
+  </defs>
+  <g clip-path="url(#c1)">
+    <rect width="1024" height="1024" fill="#2F413B"/>
+    <text x="512" y="556" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="540" fill="#F6F5F2" text-anchor="middle" dominant-baseline="central">F</text>
+    <circle cx="762" cy="288" r="34" fill="#7BA08F"/>
+    <circle cx="276" cy="746" r="16" fill="#4A6A61"/>
+  </g>
+</svg>

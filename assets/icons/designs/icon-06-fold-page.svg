@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- 方案 6 · 折角页 + F：暖白纸页右上折角，中央印 F，象征“每天翻开新一页” -->
+  <defs>
+    <clipPath id="c6"><rect width="1024" height="1024" rx="180"/></clipPath>
+  </defs>
+  <g clip-path="url(#c6)">
+    <rect width="1024" height="1024" fill="#2F413B"/>
+    <!-- 纸页 -->
+    <rect x="232" y="196" width="560" height="632" rx="36" fill="#F6F5F2"/>
+    <!-- 折角（右上角向下折） -->
+    <path d="M 548 196 L 792 196 L 792 440 Z" fill="#DDD8CD"/>
+    <path d="M 548 196 L 792 440" stroke="#C6C0B4" stroke-width="4" fill="none"/>
+    <!-- 中央字母 F -->
+    <text x="512" y="534" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="400" fill="#2F413B" text-anchor="middle" dominant-baseline="central">F</text>
+    <!-- 折角下透出的主题色 -->
+    <circle cx="792" cy="440" r="20" fill="#4A6A61"/>
+  </g>
+</svg>
