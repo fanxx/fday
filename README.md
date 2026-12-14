@@ -200,6 +200,14 @@ gh api repos/fanxx/fday/pages --method POST -f "source[branch]=main" -f "source[
 2. **固定 hosts（需管理员）**：把上面可用 IP 写进 `C:\Windows\System32\drivers\etc\hosts`，形如 `140.82.112.4 github.com`。
 3. **本地转发代理**：用 `scripts/gh-pin-proxy.py` 起一个把 github.com / github.io 固定到可用 IP 的 CONNECT 代理（`python scripts/gh-pin-proxy.py 8787`），再 `HTTPS_PROXY=http://127.0.0.1:8787 git push`。
 
+### 手机访问 github.io 打不开怎么办（最常见，先别慌）
+
+这是同一批 DNS 污染，`*.github.io` 跟 github.com 一样**时通时断**：实测 `185.199.108.153` 通、`185.199.109.153` / `185.199.111.153` 被 RST。表现就是手机浏览器转圈、或点主屏幕图标半天空白。**应对三选一**：
+
+1. **等一会重试**：DNS 每次解析的 IP 会变，刷新一两次或隔几分钟再试，可能就换到可用 IP 了。
+2. **换手机流量**：走运营商 DNS，跟 WiFi 不是一回事，通常能通。
+3. **以后考虑自定义域名绑 Cloudflare**：买个域名 → 绑 GitHub Pages → 套一层 Cloudflare CDN，一劳永逸绕开 github.io 被墙的问题（目前未做，属后续可选优化）。
+
 ### 待办
 
 - [x] 手机实测（2026-12-14）：页面打开、收藏、刷新均正常，已添加到主屏幕
