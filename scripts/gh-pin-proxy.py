@@ -11,7 +11,7 @@ import socket
 import sys
 import threading
 
-GITHUB_COM_IPS = ["140.82.112.4", "140.82.113.4", "140.82.114.4", "140.82.116.4"]
+GITHUB_COM_IPS = ["140.82.113.4", "140.82.114.4", "140.82.116.4", "140.82.121.4"]
 GITHUB_IO_IPS = ["185.199.108.153"]
 
 
@@ -28,7 +28,7 @@ def connect_upstream(host, port):
     last_err = None
     for cand in candidates:
         try:
-            return socket.create_connection((cand, port), timeout=20)
+            return socket.create_connection((cand, port), timeout=8)
         except OSError as e:
             last_err = e
     raise last_err if last_err else OSError("no upstream")
