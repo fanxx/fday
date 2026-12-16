@@ -245,6 +245,77 @@ git -c http.proxy= -c https.proxy= push
 
 - [x] 手机实测（2026-12-14）：页面打开、收藏、刷新均正常，已添加到主屏幕
 
+## 安卓 APK 打包（TWA · 本机自装，不上架）
+
+把 FDAY 包装成安卓 APK，装到自己手机上用。方案是 **TWA（Trusted Web Activity）**：APK 只是一个壳，启动后全屏打开 `https://fanxx.github.io/fday/`，内容每天实时从网页加载。
+
+> **核心结论：日常更新内容（热榜/封面/配图）后，APK 完全不用重新打包。** 只有改应用图标、应用名称、包名时才需要重打。
+
+### 打包结果（2026-12-16 已产出）
+
+- **APK**：`D:\android-toolkit\fday-release.apk`（已签名，约 1.1 MB）
+- 包名 `com.fanxx.fday` · 名称 `FDAY` · 图标 = 马头
+
+### 关键存档（丢了会很麻烦，务必保管）
+
+- **签名 keystore**：`D:\android-toolkit\keystore\fday-release.keystore`
+- **密码 / 别名 / 指纹**：都记在 `D:\android-toolkit\keystore\KEYS_INFO.md`
+- **铁律**：升级 APK 必须用这同一个 keystore，否则签名不一致、覆盖安装会失败（只能卸载重装）。密码忘了 = 无法再升级。
+
+### 工具链（一次性装好，都在 D 盘，独立于项目仓库）
+
+| 组件 | 位置 | 说明 |
+|---|---|---|
+| JDK 17 | `D:\android-toolkit\jdk\jdk-17.0.2` | 免安装版（解压即用） |
+| Android SDK | `D:\android-toolkit\android-sdk` | platforms android-34/36 + build-tools 35.0.0 |
+| Bubblewrap | npm 全局 `@bubblewrap/cli` | 生成 TWA 工程 |
+| TWA 工程 | `D:\android-toolkit\twa` | twa-manifest.json + gradle 工程 + 生成脚本 |
+
+### Digital Asset Links（别漏，否则打开会显示地址栏）
+
+仓库里 `FDAY/.well-known/assetlinks.json` 已放好，内容是「包名 + 签名证书 SHA256 指纹」。Chrome 打开 TWA 时，会去线上读它、跟 APK 签名比对，一致才无地址栏全屏。
+
+**顺序铁律**：先有 keystore → 才能算出 SHA256 指纹 → 指纹写进 assetlinks.json → 再用同一个 keystore 签 APK。顺序反了就对不上。当前指纹记在 `KEYS_INFO.md`。
+
+> 另：仓库根目录的 `.nojekyll`（空文件）是为了让 GitHub Pages 直接托管 `.well-known/` 目录，别删。
+
+### 重新打包流程（只在改图标/名称/包名时才需要）
+
+1. 改 `D:\android-toolkit\twa\twa-manifest.json`（iconUrl / name / packageId）
+2. 重新生成工程：`node D:\android-toolkit\twa\gen-project.js`
+3. **重建后要重改镜像**（生成器会覆盖 build.gradle）：把根 `build.gradle` 两处 `repositories` 里的 `google()/jcenter()` 前面补上阿里云镜像（见下方片段），并把 `gradle/wrapper/gradle-wrapper.properties` 的 distributionUrl 换回腾讯云镜像
+4. 构建 + 签名（密码见 `KEYS_INFO.md`）：
+
+   ```bash
+   cd /d/android-toolkit/twa
+   export JAVA_HOME="/d/android-toolkit/jdk/jdk-17.0.2"
+   export ANDROID_HOME="/d/android-toolkit/android-sdk"
+   export ANDROID_SDK_ROOT="$ANDROID_HOME"
+   export PATH="$JAVA_HOME/bin:$PATH"
+   ./gradlew assembleRelease --no-daemon
+   # 然后 zipalign + apksigner sign（对 app/build/outputs/apk/release/app-release-unsigned.apk）
+   ```
+
+   阿里云镜像片段（build.gradle 的 repositories 内）：
+   ```groovy
+   maven { url 'https://maven.aliyun.com/repository/google' }
+   maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+   maven { url 'https://maven.aliyun.com/repository/central' }
+   ```
+
+### 传到手机安装（OPPO）
+
+1. 把 `fday-release.apk` 发到手机（微信/QQ 传文件、数据线、网盘都行）
+2. 手机上点开 APK 文件
+3. OPPO 首次装会拦「安装未知来源应用」：提示时点「设置」→ 允许该来源 → 返回安装
+4. 装完桌面出现「FDAY」马头图标，点开即全屏打开网页
+
+> 前提：手机需装 **Chrome**（TWA 依赖 Chrome 渲染）。国产手机自带浏览器一般不是 Chrome；若装上后打不开或露地址栏，多半是没装 Chrome，去应用商店装个 Chrome 再试。
+
+### 为什么内容更新不用重打包
+
+APK 只是壳，启动即打开 `https://fanxx.github.io/fday/`，每天的热榜/封面/配图都是网页实时 fetch 的。所以「更新今天的 FDAY」照常跑（改 data.json → push），手机上打开 APK 就是最新内容，APK 文件本身永不改变。
+
 ## 待办事项
 
 - [x] **接入真实热榜数据**：`scripts/fetch-hotlists.js` 已接 6 个平台（微博 / 知乎 / B站 / 36氪 / 少数派 / 抖音），每天自动抓取。
