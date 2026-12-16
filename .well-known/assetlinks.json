@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.fanxx.fday",
+      "sha256_cert_fingerprints": [
+        "7BF8A1F2A1205BE3DFA46108A01788595D120C620476850123C048164BB38E74"
+      ]
+    }
+  }
+]
