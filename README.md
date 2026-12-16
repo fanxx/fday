@@ -96,18 +96,23 @@ df -h /c /d     # 或 PowerShell：Get-PSDrive C,D
 
 ### 第 0 步 · 网络准备（关键，先看这个）
 
-本机访问 GitHub 有 **DNS 抖动**（github.com / *.github.io 部分 IP 被墙），会导致 `git push` 时好时坏。但**只有最后一步 `git push` 需要连 GitHub**；前面抓热榜/封面/配图访问的都是国内站（微博/知乎/B站/36氪/少数派/抖音/必应），**不需要代理**。
+本机访问 GitHub 的坑（2026-12-16 已定位根因）：**环境里预设了系统透明代理 `HTTPS_PROXY=http://127.0.0.1:58710`**（`HTTP_PROXY` 同名），`git push` 默认读它走代理，而该代理对 git 的 schannel 请求处理有问题，表现就是 `schannel: server closed abruptly (missing close_notify)`。但**只有最后一步 `git push` 需要连 GitHub**；前面抓热榜/封面/配图访问的都是国内站（微博/知乎/B站/36氪/少数派/抖音/必应），**不受影响**。
 
 push 时的策略：
 
-1. **先直接 push**，能成功就不用管代理。
-2. **push 失败再起本地固定 IP 代理**（把 GitHub 锁到可用 IP）：
+1. **先清空代理直连 push**（首选，一次到位）：
+   ```bash
+   git -c http.proxy= -c https.proxy= push
+   ```
+   实测直连 github.com 即可成功（DNS 通常能解析到可用 IP）。
+2. **若直连也失败**（DNS 解析到被墙 IP 的极端情况），再起本地固定 IP 代理兜底：
    ```bash
    python scripts/gh-pin-proxy.py 8787        # 后台起代理
    export HTTPS_PROXY=http://127.0.0.1:8787 HTTP_PROXY=http://127.0.0.1:8787
    git push                                    # 再试一次
    ```
-   代理只固定 `github.com → 140.82.113.4`、`*.github.io → 185.199.108.153`，其余域名正常直连。
+
+> 判断 GitHub 是否「真通」，务必用 `curl --noproxy '*' https://github.com/`（强制不走代理）；**默认的 `curl` 会走系统代理 58710 造成「假通」假象**，别被它骗了。
 
 ### 第 1 步 · 抓热榜
 
@@ -208,20 +213,25 @@ gh api repos/fanxx/fday/pages --method POST -f "source[branch]=main" -f "source[
 
 > 2026-12-15 已按用户确认清理：删 MATLAB（~57GB）+ 录像（~43GB）、CS:GO 迁 D 盘（~68GB）。清后 C 盘 71.5GB 可用、D 盘 42GB 可用。
 
-### 国内访问 GitHub 的网络坑（备忘）
+### 国内访问 GitHub 的网络坑（备忘，2026-12-16 修正）
 
-机器所在网络对 GitHub 有 **DNS 污染/抖动**：`github.com` 和 `*.github.io` 每次解析返回的 IP 会变，部分 IP 被墙，表现就是浏览器、`git push` 时好时坏。已验证可用的 IP：
+**根因**：本机环境预设了系统透明代理 `HTTPS_PROXY=http://127.0.0.1:58710`（`HTTP_PROXY` 同名），`git push` 默认读它走代理，而该代理对 git 的 schannel 请求处理有问题，报 `schannel: server closed abruptly (missing close_notify)`。
 
-| 域名 | 可用 IP | 不可用示例 |
-|---|---|---|
-| github.com | `140.82.113.4` / `140.82.114.4` / `140.82.116.4` / `140.82.121.4` | `140.82.112.4`（2026-12-15 起失效）、`20.247.166.64` |
-| *.github.io | `185.199.108.153` | `185.199.109.153` / `185.199.111.153` |
+**首选解决**（一次到位）：
 
-处理办法（任选其一）：
+```bash
+git -c http.proxy= -c https.proxy= push
+```
 
-1. **重试**：`git push` 失败就再试一两次，DNS 可能换到可用 IP。
-2. **固定 hosts（需管理员）**：把上面可用 IP 写进 `C:\Windows\System32\drivers\etc\hosts`，形如 `140.82.112.4 github.com`。
-3. **本地转发代理**：用 `scripts/gh-pin-proxy.py` 起一个把 github.com / github.io 固定到可用 IP 的 CONNECT 代理（`python scripts/gh-pin-proxy.py 8787`），再 `HTTPS_PROXY=http://127.0.0.1:8787 git push`。
+清空代理后直连 github.com 即可成功（DNS 通常能解析到可用 IP）。
+
+**避坑提醒**：之前记录的「可用 IP」表格（140.82.x、192.30.255.x 等）其实是用**默认 `curl` 测出来的「假通」**——默认 curl 会走系统代理 58710。判断 GitHub 是否真通，务必 `curl --noproxy '*' https://github.com/`。
+
+处理办法（按优先级）：
+
+1. **清空代理直连**：`git -c http.proxy= -c https.proxy= push`（首选，最省事）。
+2. **直连也失败时再固定 IP 兜底**：`python scripts/gh-pin-proxy.py 8787` + `HTTPS_PROXY=http://127.0.0.1:8787 git push`（适用于 DNS 也解析到被墙 IP 的极端情况）。
+3. **固定 hosts（需管理员）**：把可用 IP 写进 `C:\Windows\System32\drivers\etc\hosts`。
 
 ### 手机访问 github.io 打不开怎么办（最常见，先别慌）
 
