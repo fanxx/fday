@@ -271,21 +271,12 @@ function renderQuestion() {
   '</section>';
 }
 
-/* 往期日期切换：先做成样子，功能后面再加 */
+/* 往期入口：跳转到独立的 archive.html 页面（完整往期回顾在那实现） */
 function renderArchive() {
-  const parts = data.date.split('-').map(Number);
-  const base = new Date(parts[0], parts[1] - 1, parts[2]);
-  let pills = '';
-  for (let i = 1; i <= 5; i++) {
-    const t = new Date(base);
-    t.setDate(base.getDate() - i);
-    const label = (t.getMonth() + 1) + '月' + t.getDate() + '日';
-    pills += '<button class="pill" type="button" disabled>' + label + '</button>';
-  }
   return '<section class="archive">' +
     secHead('', '往期') +
-    '<div class="date-pills">' + pills + '</div>' +
-    '<p class="note">往期日期切换功能开发中，敬请期待。</p>' +
+    '<p class="note">想看过去的每一天？</p>' +
+    '<a class="load-more" href="archive.html">查看往期回顾 →</a>' +
   '</section>';
 }
 

@@ -15,7 +15,7 @@
 - **今日一词**：从当天热点挑一个术语，用外行听得懂的话 + 生活化例子讲清楚
 - **每日一问**：结合热点，引导把趋势和自己的专业联系起来思考
 - **收藏**：每条右上角星标收藏，存 localStorage（存完整文本快照，不是只存标题），刷新不丢、按日期分组、可取消
-- **往期日期切换**：样式占位，功能待做
+- **往期回顾**：独立页面 `archive.html` 按日期倒序浏览历史内容，分页加载、移动端优先
 - **PWA**：manifest + App 图标 + Service Worker + iOS 全屏 meta，可添加到手机主屏幕
 - **无图降级**：热点抓不到配图时自动不显示图，布局不裂
 
@@ -26,9 +26,10 @@
 | `index.html` | 页面骨架：顶部导航、封面容器、主体容器、收藏面板 |
 | `style.css` | 全部样式，配色 / 字号集中在顶部 `:root` 变量里，改主题只改这里 |
 | `app.js` | 读数据、渲染、收藏逻辑、PWA 注册 |
+| `archive.html` + `archive.js` | 往期回顾页：按日期倒序浏览历史内容（复用 style.css 卡片风格） |
 | `data.json` | **内容数据源**，改它就能改页面（结构见下方「项目约定」） |
 | `cover-meta.json` | 封面元数据：当天壁纸的图片路径 / 标题 / 版权，由 `fetch-cover.js` 每日更新 |
-| `data/` | 原始热榜 `raw-<日期>.json` + 历史归档 `archive/<月>/<日期>.json` |
+| `data/` | 原始热榜 `raw-<日期>.json`（不进库）+ 历史归档 `archive/<日期>.json`（进库）+ `archive/index.json` 清单 |
 | `manifest.json` | PWA 清单（应用名、图标、standalone 显示模式等） |
 | `sw.js` | 极简 Service Worker（网络优先，断网时用缓存兜底） |
 | `assets/icons/` | App 图标（192 / 512 / maskable / apple-touch-icon） |
@@ -38,7 +39,9 @@
 | `scripts/fetch-hotlists.js` | 抓 6 平台实时热榜各前 20 条 → `data/raw-<日期>.json` |
 | `scripts/fetch-cover.js` | 抓必应每日壁纸 → `assets/images/cover-<日期>.jpg` + 写 `cover-meta.json` |
 | `scripts/fetch-images.js` | 抓热点配图到 `assets/images/<日期>/`，文件头嗅探格式、可选 sharp 压缩 |
-| `scripts/archive-and-clean.js` | 归档旧 `data.json` + 清理超过 30 天的日期图片文件夹 |
+| `scripts/archive-and-clean.js` | 归档旧 `data.json`（平铺）+ 重建 `archive/index.json` 清单 + 清理过期图片 |
+| `scripts/generate-content.js` | 调 DeepSeek API 把 raw 热榜加工成 `data.json`（全自动日更核心） |
+| `.github/workflows/daily.yml` | 每日定时工作流：抓取 → LLM 生成 → 推送 |
 | `scripts/gh-pin-proxy.py` | 本地固定 IP 转发代理（把 github.com / github.io 锁到可用 IP，绕过 DNS 抖动；push 失败时用） |
 
 ## 文件夹结构
@@ -78,6 +81,45 @@ python -m http.server 8000
 ```
 
 然后浏览器打开 `http://localhost:8000`。
+
+## 全自动日更（GitHub Actions，2026-12-18 起）
+
+> 配好之后，内容每天北京时间 07:00 自动更新，**无需任何人工操作**。下面「日常更新流程」8 步保留作手工兜底 / 调试用。
+
+### 工作原理
+
+`.github/workflows/daily.yml` 每天定时跑一遍完整流水线：
+
+```
+抓热榜 → 抓封面 → 归档(平铺+重建索引) → LLM 生成内容(DeepSeek) → 抓配图 → commit+push → Pages 自动重部署
+```
+
+其中「LLM 生成内容」用 `scripts/generate-content.js` 调 DeepSeek API，把 `raw-<日期>.json` 加工成 `data.json`（替代了以前人工改写的那一步）。
+
+### 你需要做的一次性配置（2 件事）
+
+1. **加 Secret**：GitHub 仓库 → Settings → Secrets and variables → Actions → New repository secret
+   - Name：`DEEPSEEK_API_KEY`
+   - Value：你的 DeepSeek API key（到 https://platform.deepseek.com 申请）
+2. **允许 Actions 写仓库**：Settings → Actions → General → Workflow permissions → 选 **Read and write permissions**
+
+> key 只存 GitHub Secrets，**绝不进代码或日志**；工作流用 `${{ secrets.DEEPSEEK_API_KEY }}` 注入环境变量，脚本从 `process.env` 读。
+
+### 可靠性与降级（已内建）
+
+- 抓取 / LLM 调用失败**重试 3 次**（指数退避）。
+- **全部失败 → 保留昨日 `data.json`，照常 commit/push 封面等**，页面不崩、仍显示昨日内容。
+- 日志最后一个 step 输出 `✅ 今日生成成功` 或 `⚠️ 生成失败沿用昨日`，一眼看清当天成败。
+
+### 手动触发
+
+配好 Secret 后想立即测一次：仓库 → Actions → Daily Update → Run workflow。
+
+### 改时间
+
+默认北京时间 07:00（cron `0 23 * * *`，UTC）。要改，编辑 `.github/workflows/daily.yml` 的 `cron`（注意 GitHub 用 UTC，北京时间 = UTC + 8）。
+
+---
 
 ## 日常更新流程（完整版：从「更新今天」到「手机上看到」）
 
@@ -134,7 +176,7 @@ node scripts/fetch-cover.js
 ```bash
 node scripts/archive-and-clean.js
 ```
-把当前 `data.json` 归档到 `data/archive/<月>/`，清理超 30 天配图、超 7 天封面图。
+把当前 `data.json` 归档到 `data/archive/<日期>.json`（平铺），并重建 `archive/index.json` 清单；清理超 30 天配图、超 7 天封面图。
 
 ### 第 4 步 · 加工改写 data.json
 
@@ -173,7 +215,7 @@ push 失败 → 回到第 0 步起代理重试。推到 main 后 GitHub Pages �
 - 若没变化：SW 可能缓存了旧版，再刷一次，或退出 App 重开。
 - 若打不开（github.io 被墙）：换手机流量再试，或上自定义域名（见下方网络坑）。
 
-> **归档与清理规则（已固化）**：文字数据（`data.json`）永久按月归档、永不删除；热点配图只保留 30 天；封面图每天一张、只保留最近 7 天（`cover-meta.json` 是单一「当前」记录，不累积）。均由 `archive-and-clean.js` 自动清理。
+> **归档与清理规则（已固化）**：文字数据（`data.json`）永久按天归档（`data/archive/<日期>.json`，进 Git 供「往期」读取）、永不删除；热点配图只保留 30 天；封面图每天一张、只保留最近 7 天（`cover-meta.json` 是单一「当前」记录，不累积）。均由 `archive-and-clean.js` 自动清理。
 
 ## 部署（GitHub Pages）
 

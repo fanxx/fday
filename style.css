@@ -468,6 +468,63 @@ body {
 /* ---------- 加载提示 ---------- */
 .loading { text-align: center; color: var(--text-3); padding: 60px 0; }
 
+/* ---------- 顶栏操作按钮组 ---------- */
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+.topbar-actions a.fav-entry { text-decoration: none; }
+
+/* ---------- 往期回顾（archive.html） ---------- */
+.back-entry {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-note);
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.back-entry:hover { border-color: var(--accent); color: var(--accent); }
+
+.archive-head { margin: 28px 0 0; text-align: center; }
+.archive-head-date { font-family: var(--serif); font-size: 26px; font-weight: 700; }
+.archive-head-sub { font-size: var(--fs-note); color: var(--text-3); margin-top: 4px; }
+.archive-head-actions { margin-top: 14px; }
+
+.date-list { margin-top: 4px; }
+.date-item {
+  display: block;
+  padding: 16px 20px;
+  margin-top: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: var(--text);
+}
+.date-item:hover { border-color: var(--accent); }
+.date-item-date { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+.date-item-sub { font-size: var(--fs-note); color: var(--text-3); margin-left: 8px; }
+.date-item-brief { margin: 6px 0 0; font-size: 14px; color: var(--text-2); line-height: 1.7; }
+
+.load-more {
+  display: block;
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  text-align: center;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: var(--fs-note);
+  cursor: pointer;
+  font-family: var(--sans);
+}
+.load-more:hover { border-color: var(--accent); color: var(--accent); }
+
 /* ---------- 桌面端微调 ---------- */
 @media (min-width: 720px) {
   :root { --fs-title: 18px; }

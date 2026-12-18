@@ -8,9 +8,9 @@ screenshots/
 .DS_Store
 Thumbs.db
 
-# ---- 中间数据（仓库只放页面需要的最终产物） ----
+# ---- 中间数据 ----
+# raw 热榜不进库（抓取中间产物）；archive 历史归档进库，供「往期」页面读取
 data/raw-*.json
-data/archive/
 
 # ---- 废弃的占位图（真实数据上线后不再需要，cover.svg 兜底保留） ----
 assets/images/h*.svg
